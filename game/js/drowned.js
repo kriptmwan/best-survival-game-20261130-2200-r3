@@ -1,11 +1,11 @@
-// drowned.js — the threat. The Drowned rise out of the lagoon at night high tide
-// and shamble toward the player. Each one telegraphs: it rears back and flashes
-// red for 0.6s before it lunges, so the hit is always readable — and dodgeable.
+// drowned.js — the threat. The Drowned rise out of the lagoon at NIGHT and shamble
+// toward the player, thickest at high tide. Each one telegraphs: it rears back and
+// flashes red for 0.6s before it lunges, so the hit is always readable — and dodgeable.
 import { clamp, dist } from './util.js';
 import { tideHeight, isNight } from './tide.js';
 import { waterDepth, torchLight, palisadeBlocks, ISLET_X, ISLET_Y, ISLET_R } from './world.js';
 
-export function makeDrowned() { return { list: [], spawnedTonight: 0 }; }
+export function makeDrowned() { return { list: [], spawnedTonight: 0, spawnTimer: 0 }; }
 
 // How many rise tonight: night 1 = 2, then +2 a night, capped at 9.
 export function tonightCount(day) { return Math.min(2 + (day - 1) * 2, 9); }
@@ -18,11 +18,19 @@ export function spawnDrowned(d, world, clock, x, y) {
 export function tickDrowned(d, world, clock, player, dt, events) {
   const night = isNight(clock);
   const tide = tideHeight(clock);
-  // Spawn at night high tide, at the water's edge, until tonight's count is met.
-  if (night && tide > 0.62 && d.spawnedTonight < tonightCount(clock.day)) {
-    const a = Math.random() * Math.PI * 2;
-    const r = ISLET_R * (0.95 + Math.random() * 0.25);
-    spawnDrowned(d, world, clock, ISLET_X + Math.cos(a) * r, ISLET_Y + Math.sin(a) * r * 0.82);
+  // Spawn through the night, staggered: one every ~7s, every ~4s at high tide
+  // (the water brings more of them). Night 1 must have Drowned — the tide cycle
+  // and the day cycle drift, so spawning is driven by night, not by tide height.
+  if (night) {
+    d.spawnTimer -= dt;
+    if (d.spawnTimer <= 0 && d.spawnedTonight < tonightCount(clock.day)) {
+      d.spawnTimer = tide > 0.62 ? 4 : 7;
+      const a = Math.random() * Math.PI * 2;
+      const r = ISLET_R * (0.95 + Math.random() * 0.25);
+      spawnDrowned(d, world, clock, ISLET_X + Math.cos(a) * r, ISLET_Y + Math.sin(a) * r * 0.82);
+    }
+  } else {
+    d.spawnTimer = 0;
   }
   for (const e of d.list) {
     e.t += dt;

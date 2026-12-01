@@ -44,7 +44,7 @@ function newGame() {
     clock, world, player, drowned, feel, audio,
     buildOpen: false, buildMsg: '', buildMsgT: 0,
     mouse: { x: 640, y: 360, down: false },
-    lastDay: 1, testT: 0, testDone: false,
+    lastDay: 1, testT: 0, testDone: false, testLen: parseFloat(params.get('testlen') ?? '40'),
     autopilot: SHOT === 'test',
   };
 }
@@ -246,7 +246,7 @@ function frame(now) {
     if (s.buildMsgT > 0) { s.buildMsgT -= dt; if (s.buildMsgT <= 0) s.buildMsg = ''; }
     if (s.autopilot) {
       s.testT += dt;
-      if (s.testT > 40 && !s.testDone) {
+      if (s.testT > s.testLen && !s.testDone) {
         s.testDone = true;
         s.state = 'dead'; // stop the loop cleanly; result is in #debug
       }
